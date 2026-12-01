@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/api/client.ts","./src/api/pricingapi.ts","./src/components/appheader.tsx","./src/components/editablepricinggrid.tsx","./src/components/filtersidebar.tsx","./src/components/pnltable.tsx","./src/types/pricing.ts","./src/types/scenario.ts"],"version":"6.0.3"}
