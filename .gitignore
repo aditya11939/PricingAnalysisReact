@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# React development output
+frontend/node_modules/
+frontend/dist/
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Confidential local source data
+data/raw/
+
+# Editors
+.vscode/
+.idea/
+
+# Generated output
+exports/
+*.log

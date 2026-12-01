@@ -1,3 +1,6 @@
+import json
+import os
+
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +26,18 @@ DEFAULT_EXCEL_FILE = (
     / "IT REvenue Cube - Final SPOR'26.xlsx"
 )
 
+SAMPLE_FILE = (
+    PROJECT_ROOT
+    / "data"
+    / "sample"
+    / "pricing_sample.json"
+)
+
+
+DATA_SOURCE = os.getenv(
+    "DATA_SOURCE",
+    "excel",
+)
 
 SHEET_NAME = "CCPG -SPOR'26"
 
@@ -352,7 +367,88 @@ def apply_filters(
         drop=True
     )
 
+def fetch_from_sample(
+    filters: dict[str, Any] | None = None,
+) -> pd.DataFrame:
+    """
+    Load synthetic long-form pricing data
+    for deployment and user-interface testing.
+    """
 
+    if not SAMPLE_FILE.is_file():
+        raise FileNotFoundError(
+            "Sample pricing data was not found at: "
+            f"{SAMPLE_FILE}"
+        )
+
+    with SAMPLE_FILE.open(
+        "r",
+        encoding="utf-8",
+    ) as sample_file:
+        records = json.load(
+            sample_file
+        )
+
+    if not isinstance(records, list):
+        raise ValueError(
+            "Sample pricing data must contain "
+            "a JSON array of row objects."
+        )
+
+    pricing_df = pd.DataFrame(
+        records
+    )
+
+    required_columns = [
+        "Profit Center Name",
+        "Marketing Code Name",
+        "Functional Core Group Code",
+        "SnOP Supply Product Code",
+        "Brand Level Grouping",
+        "Price Segment Name",
+        "Product Number",
+        "Period",
+        "Baseline Revenue",
+        "Baseline Volume",
+        "Baseline ASP",
+        "Baseline Unit Cost",
+        "Scenario Volume",
+        "Scenario ASP",
+        "Scenario Unit Cost",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in pricing_df.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            "Sample pricing data is missing columns: "
+            + ", ".join(missing_columns)
+        )
+
+    numeric_columns = [
+        "Baseline Revenue",
+        "Baseline Volume",
+        "Baseline ASP",
+        "Baseline Unit Cost",
+        "Scenario Volume",
+        "Scenario ASP",
+        "Scenario Unit Cost",
+    ]
+
+    for column in numeric_columns:
+        pricing_df[column] = pd.to_numeric(
+            pricing_df[column],
+            errors="raise",
+        )
+
+    return apply_filters(
+        pricing_df,
+        filters,
+    )
 # ============================================================
 # SOURCE IMPLEMENTATIONS
 # ============================================================
@@ -393,19 +489,35 @@ def fetch_from_databricks(
 
 def fetch_pricing_data(
     filters: dict[str, Any] | None = None,
-    source: str = "excel",
+    source: str | None = None,
 ) -> pd.DataFrame:
     """
-    Main data-service interface used by Flask.
-
-    Other backend modules should call this function
-    instead of reading Excel directly.
+    Retrieve pricing data from the selected
+    source and apply frontend filters.
     """
 
+    selected_source = (
+        source
+        or os.getenv(
+            "DATA_SOURCE",
+            DATA_SOURCE,
+        )
+    )
+
     normalized_source = (
-        str(source)
+        str(selected_source)
         .strip()
         .lower()
+    )
+
+    if normalized_source == "sample":
+        return fetch_from_sample(
+            filters
+        )
+
+    raise ValueError(
+        "Unsupported data source: "
+        f"{selected_source}"
     )
 
     if normalized_source == "excel":
@@ -420,5 +532,5 @@ def fetch_pricing_data(
 
     raise ValueError(
         "Unsupported data source: "
-        f"{source}"
+        f"{selected_source}"
     )

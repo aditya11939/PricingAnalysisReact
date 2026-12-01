@@ -1,0 +1,7 @@
+Flask
+Flask-Cors
+gunicorn
+numpy
+openpyxl
+pandas
+python-dotenv>=1.0.1
